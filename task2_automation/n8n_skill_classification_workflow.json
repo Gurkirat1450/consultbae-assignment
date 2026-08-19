@@ -1,0 +1,317 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0aa3f09e-11b0-4d15-8321-e6edc33c601a",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8000/people-skills",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "abaa4dfa-6213-4746-870f-cdc554d65492",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "53491c3d-c4c4-49dd-8dbd-d9466336f5a3",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "84a79770-d088-496d-b4bd-fec10f206dc7",
+              "leftValue": "={{ $json.all_skills }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d46a5f0c-1ab1-476c-bd26-3bf316eee792",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Name: {{ $json.canonical_name }}\nSkills: {{ $json.all_skills }}\n\nClassify into EXACTLY ONE of these categories, based on which skills are\nactually present:\n\n- automation-heavy: n8n, zapier, langchain, selenium, web scraping, rest apis\n- web-dev: react, javascript, html, css\n- data: sql, mysql, mongodb, pandas\n- backend: python, fastapi, docker (backend frameworks/infra specifically,\n  not just any code-adjacent skill)\n- unclear: skills are too mixed or don't clearly fit one category above\n\nPick the category whose example skills have the MOST overlap with this\nperson's actual skills. Do not default to backend just because a skill is\ntechnical - only use backend if fastapi/docker/python-backend skills are\nactually present.\n\nReply with ONLY the category label, nothing else.",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {
+          "batchSize": 5,
+          "delayBetweenBatches": 15000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        896,
+        -288
+      ],
+      "id": "7e1fceb1-8b85-4ec0-bc51-d6887b2559a0",
+      "name": "Basic LLM Chain",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/update-skill-category",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"person_id\": {{ $json.person_id }}, \"category\": \"unclear\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        96
+      ],
+      "id": "d4b3001e-c4b3-4e15-9a82-f0d74a131e43",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "83a7bb50-8ea1-4705-80e1-69455381b149",
+              "leftValue": "={{ [\"automation-heavy\",\"web-dev\",\"data\",\"backend\",\"unclear\"].includes($json.text.trim().toLowerCase()) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1264,
+        -288
+      ],
+      "id": "a059f66e-2817-4390-aeb4-91d718d96292",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/update-skill-category",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"person_id\": {{ $('If').item.json.person_id }}, \"category\": \"{{ $json.text.trim() }}\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1488,
+        -365.10003089904785
+      ],
+      "id": "f5d486eb-d774-4ecc-b8a5-e97c303d25a0",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/update-skill-category",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"person_id\": {{ $('If').item.json.person_id }}, \"category\": \"unclear\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1488,
+        -192
+      ],
+      "id": "b8ad4f89-c0e1-4459-be11-5ed06de673b8",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "model": "allam-2-7b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        896,
+        -112
+      ],
+      "id": "42a39794-fbf2-45f3-8526-d876fd6b154e",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "TgrN3HBEvXpv4x8P",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "e5940039-62f1-4d69-88a1-ec3b0915d33b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a0f5a1fd389f778de8f2800042eddae870b473ab6009ab60e15194370d2f2afe"
+  },
+  "nodeGroups": [],
+  "id": "HyzRUx1ovdWJvYRI",
+  "tags": []
+}

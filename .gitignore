@@ -1,0 +1,36 @@
+# Secrets / env
+.env
+.env.*
+*.pem
+*.key
+*secret*
+*credential*
+
+# .claude local settings (machine-specific; use settings.json for shared/checked-in config)
+.claude/settings.local.json
+
+# Task 3 uploaded audio -- runtime data, not source. Keep the folder via .gitkeep.
+task3_audio/uploads/*
+!task3_audio/uploads/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+
+# venv
+.venv/
+venv/
+env/
+ENV/
+
+# tooling caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# OS clutter
+.DS_Store
+Thumbs.db

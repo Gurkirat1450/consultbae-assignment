@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ConsultBae — Audio Submissions</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 40px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 1.3rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.9rem; }
+  th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; vertical-align: middle; }
+  th { background: #f5f5f5; }
+  audio { width: 220px; }
+  #empty { margin-top: 20px; color: #666; }
+  a.back { display: inline-block; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+  <a class="back" href="/">&larr; Back to submission form</a>
+  <h1>Audio submissions</h1>
+  <table id="table" style="display:none">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Phone</th>
+        <th>Person ID</th>
+        <th>Player</th>
+        <th>Duration (s)</th>
+        <th>Sample rate (Hz)</th>
+        <th>Bitrate (kbps)</th>
+        <th>Loudness (dBFS)</th>
+        <th>Created at</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <p id="empty">Loading...</p>
+
+<script>
+async function load() {
+  const empty = document.getElementById('empty');
+  const table = document.getElementById('table');
+  const tbody = document.getElementById('tbody');
+
+  try {
+    const res = await fetch('/submissions');
+    const rows = await res.json();
+
+    if (!rows.length) {
+      empty.textContent = 'No submissions yet.';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td>${escapeHtml(r.name ?? '')}</td>
+        <td>${escapeHtml(r.phone ?? '')}</td>
+        <td>${r.person_id ?? '—'}</td>
+        <td><audio controls src="/audio/${r.id}"></audio></td>
+        <td>${r.duration != null ? r.duration.toFixed(2) : '—'}</td>
+        <td>${r.sample_rate ?? '—'}</td>
+        <td>${r.bitrate ?? '—'}</td>
+        <td>${r.loudness != null ? r.loudness.toFixed(1) : '—'}</td>
+        <td>${escapeHtml(r.created_at ?? '')}</td>
+      </tr>
+    `).join('');
+
+    table.style.display = 'table';
+    empty.style.display = 'none';
+  } catch (err) {
+    empty.textContent = 'Error loading submissions: ' + err.message;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+load();
+</script>
+</body>
+</html>
